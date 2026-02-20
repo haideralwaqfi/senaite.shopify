@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<registry
+    xmlns:i18n="http://xml.zope.org/namespaces/i18n"
+    i18n:domain="senaite.shopify">
+
+  <record name="senaite.shopify.data_file_path">
+    <field type="plone.registry.field.TextLine">
+      <title>Path to data.js file</title>
+      <description>Absolute path to the shopify-senaite-middleware data.js file (e.g. /home/senaite/shopify-senaite-middleware/data.js). Leave empty to fetch from middleware HTTP API instead.</description>
+      <required>False</required>
+    </field>
+    <value>/home/senaite/shopify-senaite-middleware/data.js</value>
+  </record>
+
+</registry>

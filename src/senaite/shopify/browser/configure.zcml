@@ -1,0 +1,78 @@
+<configure
+    xmlns="http://namespaces.zope.org/zope"
+    xmlns:browser="http://namespaces.zope.org/browser"
+    xmlns:plone="http://namespaces.plone.org/plone"
+    i18n_domain="senaite.shopify">
+
+  <!-- Set overrides folder for Just-a-Bunch-Of-Templates product -->
+  <include package="z3c.jbot" file="meta.zcml" />
+  <browser:jbot
+      directory="overrides"
+      layer="senaite.shopify.interfaces.ISenaiteShopifyLayer"
+      />
+
+  <!-- Shopify Orders listing view inside SENAITE -->
+  <browser:page
+      name="shopify-orders"
+      for="*"
+      class=".orders.ShopifyOrdersView"
+      template="orders.pt"
+      permission="senaite.shopify.AccessShopify"
+      layer="senaite.shopify.interfaces.ISenaiteShopifyLayer"
+      />
+
+  <!-- Shopify Settings page -->
+  <browser:page
+      name="shopify-settings"
+      for="*"
+      class=".settings.ShopifySettingsView"
+      template="settings.pt"
+      permission="senaite.shopify.AccessShopify"
+      layer="senaite.shopify.interfaces.ISenaiteShopifyLayer"
+      />
+
+  <!-- Delete Shopify order (via middleware) -->
+  <browser:page
+      name="delete-shopify-order"
+      for="*"
+      class=".orders.DeleteShopifyOrderView"
+      permission="senaite.shopify.AccessShopify"
+      layer="senaite.shopify.interfaces.ISenaiteShopifyLayer"
+      />
+
+  <!-- Update client list in utils.js -->
+  <browser:page
+      name="update-client-list"
+      for="*"
+      class=".orders.UpdateClientListView"
+      permission="senaite.shopify.AccessShopify"
+      layer="senaite.shopify.interfaces.ISenaiteShopifyLayer"
+      />
+
+  <!-- Update product to analysis profile mapping in utils.js -->
+  <browser:page
+      name="update-product-mapping"
+      for="*"
+      class=".orders.UpdateProductMappingView"
+      permission="senaite.shopify.AccessShopify"
+      layer="senaite.shopify.interfaces.ISenaiteShopifyLayer"
+      />
+
+  <!-- Create sample from Shopify order -->
+  <browser:page
+      name="create-sample-from-order"
+      for="*"
+      class=".create_sample.CreateSampleFromOrderView"
+      template="create_sample.pt"
+      permission="senaite.shopify.AccessShopify"
+      layer="senaite.shopify.interfaces.ISenaiteShopifyLayer"
+      />
+
+  <!-- Publish static files -->
+  <plone:static
+      name="senaite.shopify"
+      type="plone"
+      directory="static"
+      />
+
+</configure>

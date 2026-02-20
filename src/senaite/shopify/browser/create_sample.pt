@@ -1,0 +1,383 @@
+<metal:main use-macro="context/main_template/macros/master">
+
+  <metal:content fill-slot="content-core">
+
+    <h1>Create Sample from Shopify Order #<span tal:content="view/order_number">1234</span></h1>
+
+    <div tal:condition="not: view/order_data">
+      <p class="discreet">Order data could not be loaded.</p>
+      <a tal:attributes="href string:${context/absolute_url}/@@shopify-orders"
+         class="btn btn-primary">Back to Orders</a>
+    </div>
+
+    <div tal:condition="view/order_data">
+      <tal:order_data define="order_data view/order_data; customer order_data/customer">
+        
+        <!-- Order Information Table -->
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered">
+            <thead>
+              <tr>
+                <th colspan="2">Order Information</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th style="width: 200px; background-color: #f5f5f5;">Order Number:</th>
+                <td tal:content="view/order_number">1234</td>
+              </tr>
+              <tr>
+                <th style="background-color: #f5f5f5;">Customer:</th>
+                <td tal:content="python:'%s %s' % (customer.get('first_name', ''), customer.get('last_name', ''))">John Doe</td>
+              </tr>
+              <tr>
+                <th style="background-color: #f5f5f5;">Email:</th>
+                <td id="order-email" tal:content="customer/email">john@example.com</td>
+              </tr>
+              <tr>
+                <th style="background-color: #f5f5f5;">Company:</th>
+                <td tal:content="python:customer.get('default_address', {}).get('company') or 'N/A'">Company Name</td>
+              </tr>
+              <tr>
+                <th style="background-color: #f5f5f5;">Order Date:</th>
+                <td tal:content="python:view.order.get('created_at', 'N/A')">2026-01-01</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Client Selector -->
+        <div class="card mt-4 mb-3"
+             tal:define="default_client_uid python:order_data.get('client') and order_data.get('client').UID() or None;
+                         clients_list python:getattr(view, 'all_clients', [])">
+          <div class="card-header py-2">
+            <span i18n:translate="">Select Client</span>
+          </div>
+          <div class="card-body py-3">
+            <div class="form-group mb-0">
+              <div class="input-group input-group-sm flex-nowrap" style="width: 50%; max-width: 100%;">
+                <div class="input-group-prepend">
+                  <label class="input-group-text mb-0" for="client-selector" i18n:translate="">Client</label>
+                </div>
+                <select id="client-selector"
+                        name="selected_client"
+                        class="form-control form-control-sm">
+                  <option value="" i18n:translate="">-- Select Client --</option>
+                  <tal:clients repeat="client clients_list">
+                    <option tal:define="client_uid python:client.get('uid', '') if isinstance(client, dict) else '';
+                                        client_title python:client.get('title', '') if isinstance(client, dict) else '';
+                                        client_email python:client.get('email', '') if isinstance(client, dict) else ''"
+                            tal:attributes="value client_uid; data-email client_email; selected python:default_client_uid == client_uid if default_client_uid and client_uid else None"
+                            tal:content="python:'%s (%s)' % (client_title or 'No Name', client_email or 'No Email')">
+                      Client Name (email@example.com)
+                    </option>
+                  </tal:clients>
+                </select>
+                <span id="client-selector-info" class="ml-2 small text-muted align-self-center"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Products Table -->
+        <h2 class="mt-4 mb-3">Products in Order</h2>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered" id="products-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Analysis Profile</th>
+                <th>Label Claim</th>
+                <th>Client Sample ID</th>
+                <th>Rush Test</th>
+                <th>Failure ID</th>
+                <th>Bundled Tests</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tal:samples repeat="sample order_data/samples">
+                <tr tal:define="product_title sample/product_title;
+                                row_index repeat/sample/index;
+                                product_id python:'product_row_' + str(row_index)"
+                    tal:attributes="data-product-title product_title; data-product-id product_id">
+                  <td tal:content="product_title">Product Name</td>
+                  <td tal:define="profiles_list python:getattr(view, 'all_analysis_profiles', [])">
+                    <div class="input-group input-group-sm d-inline-flex w-100" style="max-width: 280px;">
+                      <select tal:attributes="name string:analysis_profile_${product_id};
+                                               id string:profile_${product_id};
+                                               data-product-title product_title;
+                                               data-product-id product_id"
+                              class="form-control form-control-sm analysis-profile-select">
+                        <option value="" i18n:translate="">-- Select Profile --</option>
+                        <tal:profiles repeat="profile profiles_list">
+                          <option tal:define="profile_uid python:profile.get('uid', '') if isinstance(profile, dict) else '';
+                                              profile_title python:profile.get('title', '') if isinstance(profile, dict) else ''"
+                                  tal:attributes="value profile_uid"
+                                  tal:content="profile_title">Profile Name</option>
+                        </tal:profiles>
+                      </select>
+                    </div>
+                    <span tal:attributes="id string:profile_status_${product_id}"
+                          class="profile-status small text-muted ml-1"></span>
+                  </td>
+                  <td tal:content="python:sample.get('client_reference') or '-'">-</td>
+                  <td tal:content="python:sample.get('client_sample_id') or '-'">-</td>
+                  <td>
+                    <span tal:condition="python:sample.get('is_rush_test')" class="label label-success">Yes</span>
+                    <span tal:condition="python:not sample.get('is_rush_test')">-</span>
+                  </td>
+                  <td>
+                    <span tal:condition="python:sample.get('is_failure_identification')" class="label label-warning">Yes</span>
+                    <span tal:condition="python:not sample.get('is_failure_identification')">-</span>
+                  </td>
+                  <td>
+                    <tal:bundled>
+                      <span tal:condition="python:sample.get('is_bundled_with_sterility')" class="label label-info">Sterility</span>
+                      <span tal:condition="python:sample.get('is_bundled_with_endotoxin')" class="label label-info">Endotoxin</span>
+                      <span tal:condition="python:not sample.get('is_bundled_with_sterility') and not sample.get('is_bundled_with_endotoxin')">-</span>
+                    </tal:bundled>
+                  </td>
+                  <td>
+                    <tal:form_data define="form_data python:view.get_create_sample_form_data(sample, order_data.get('client_path')); base_url form_data/base_url; form_fields form_data/form_fields">
+                      <form method="get"
+                            tal:attributes="action base_url; class string:create-sample-form; data-product-id product_id"
+                            style="display: inline;">
+                        <tal:fields repeat="item form_fields">
+                          <input type="hidden"
+                                 tal:define="field_name python:item[0]; field_class python:'form-field-' + str(item[0])"
+                                 tal:attributes="name field_name; value python:item[1]; class field_class" />
+                        </tal:fields>
+                        <input type="hidden" name="Client-0" class="form-field-Client-0" value="" />
+                        <input type="hidden" name="form.field.Client" class="form-field-form-field-Client" value="" />
+                        <input type="hidden" name="Profiles-0" class="form-field-Profiles-0" value="" />
+                        <button type="submit" class="btn btn-sm btn-primary create-sample-btn">
+                          Create Sample
+                        </button>
+                      </form>
+                    </tal:form_data>
+                  </td>
+                </tr>
+              </tal:samples>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-3">
+          <button type="button" id="create-all-samples-btn" class="btn btn-primary btn-sm mr-2">
+            Create All Samples (open each in new tab)
+          </button>
+          <a tal:attributes="href string:${context/absolute_url}/@@shopify-orders"
+             class="btn btn-secondary btn-sm">Back to Orders</a>
+        </div>
+
+      </tal:order_data>
+    </div>
+
+    <script type="text/javascript">
+      (function() {
+        // Product -> Analysis Profile mapping (from utils.js or default; structure = no HTML escaping so &lt;/&gt; stay as <>/)
+        var productMapping = <tal:product_mapping_js tal:replace="structure python:getattr(view, 'product_mapping_js', '{}')" />;
+
+        // Analysis profile title -> UID (from Senaite catalog)
+        var analysisProfiles = <tal:profiles_js tal:replace="structure python:getattr(view, 'analysis_profiles_js', '{}')" />;
+
+        // Ensure we have objects (fallback if injection failed)
+        if (typeof productMapping === 'string') {
+          try { productMapping = JSON.parse(productMapping); } catch (e) { productMapping = {}; }
+        }
+        if (typeof analysisProfiles === 'string') {
+          try { analysisProfiles = JSON.parse(analysisProfiles); } catch (e) { analysisProfiles = {}; }
+        }
+
+        // Map product name to profile title using utils.js mapping, then select by UID
+        function mapProductToAnalysis(title) {
+          return (productMapping && productMapping[title]) ? productMapping[title] : null;
+        }
+
+        // Function to find profile UID by title
+        function findProfileUIDByTitle(title) {
+          return analysisProfiles[title] || null;
+        }
+
+        // Auto-select client by matching order email with client email in dropdown
+        function autoSelectClient() {
+          var emailEl = document.getElementById('order-email');
+          var selector = document.getElementById('client-selector');
+          if (!emailEl || !selector) return;
+          var orderEmail = (emailEl.textContent || '').trim().toLowerCase();
+          if (!orderEmail) return;
+          for (var i = 1; i < selector.options.length; i++) {
+            var optEmail = (selector.options[i].getAttribute('data-email') || '').trim().toLowerCase();
+            if (optEmail === orderEmail) {
+              selector.value = selector.options[i].value;
+              var info = document.getElementById('client-selector-info');
+              if (info) {
+                info.textContent = '(Auto-selected: email match)';
+                info.style.color = '#5cb85c';
+              }
+              return;
+            }
+          }
+        }
+
+        // Auto-select analysis profiles based on product mapping
+        function autoSelectProfiles() {
+          var selects = document.querySelectorAll('.analysis-profile-select');
+          console.log('Found', selects.length, 'profile select dropdowns');
+          console.log('Available profiles:', analysisProfiles);
+          
+          selects.forEach(function(select) {
+            var productTitle = select.getAttribute('data-product-title');
+            var productId = select.getAttribute('data-product-id');
+            var mappedTitle = mapProductToAnalysis(productTitle);
+            
+            console.log('Product:', productTitle, '-> Mapped:', mappedTitle);
+            
+            if (mappedTitle) {
+              var profileUID = findProfileUIDByTitle(mappedTitle);
+              console.log('Looking for profile:', mappedTitle, '-> Found UID:', profileUID);
+              
+              if (profileUID) {
+                select.value = profileUID;
+                var statusSpan = document.getElementById('profile_status_' + productId);
+                if (statusSpan) {
+                  statusSpan.textContent = '(Auto-mapped: ' + mappedTitle + ')';
+                  statusSpan.style.color = '#5cb85c';
+                }
+              } else {
+                var statusSpan = document.getElementById('profile_status_' + productId);
+                if (statusSpan) {
+                  statusSpan.textContent = '';
+                }
+              }
+            } else {
+              var statusSpan = document.getElementById('profile_status_' + productId);
+              if (statusSpan) {
+                statusSpan.textContent = '(Manual selection required)';
+                statusSpan.style.color = '#999';
+              }
+            }
+          });
+        }
+
+        // Update client selector info
+        function updateClientSelectorInfo() {
+          var selector = document.getElementById('client-selector');
+          var info = document.getElementById('client-selector-info');
+          if (selector && info) {
+            var selectedOption = selector.options[selector.selectedIndex];
+            if (selectedOption && selectedOption.value) {
+              info.textContent = 'Selected: ' + selectedOption.text;
+              info.style.color = '#5cb85c';
+            } else {
+              info.textContent = 'No client selected';
+              info.style.color = '#999';
+            }
+          }
+        }
+
+        // Build ar_add URL for a form with given client UID and profile UID
+        function buildCreateSampleUrl(form, clientUID, profileUID) {
+          var baseUrl = form.getAttribute('action');
+          var params = [];
+          var formData = new FormData(form);
+          for (var pair of formData.entries()) {
+            var fieldName = pair[0];
+            var fieldValue = pair[1];
+            if (fieldName !== 'Client-0' && fieldName !== 'form.field.Client' && fieldName !== 'Profiles-0') {
+              params.push(encodeURIComponent(fieldName) + '=' + encodeURIComponent(fieldValue));
+            }
+          }
+          params.push('Client-0=' + encodeURIComponent(clientUID));
+          params.push('form.field.Client=' + encodeURIComponent(clientUID));
+          params.push('Profiles-0=' + encodeURIComponent(profileUID));
+          var separator = baseUrl.indexOf('?') >= 0 ? '&' : '?';
+          return baseUrl + separator + params.join('&');
+        }
+
+        // Update form fields before submission
+        function setupFormSubmission() {
+          var forms = document.querySelectorAll('.create-sample-form');
+          forms.forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+              e.preventDefault();
+              var clientSelector = document.getElementById('client-selector');
+              var clientUID = clientSelector ? clientSelector.value : '';
+              var productId = form.getAttribute('data-product-id');
+              var profileSelect = document.getElementById('profile_' + productId);
+              var profileUID = profileSelect ? profileSelect.value : '';
+              if (!clientUID) {
+                alert('Please select a client before creating a sample.');
+                return false;
+              }
+              if (!profileUID) {
+                alert('Please select an analysis profile for this product before creating a sample.');
+                return false;
+              }
+              var finalUrl = buildCreateSampleUrl(form, clientUID, profileUID);
+              window.open(finalUrl, '_blank');
+              return false;
+            });
+          });
+        }
+
+        // Create All Samples: loop through each row and click "Create Sample" so each opens in a new tab
+        function setupCreateAllSamples() {
+          var btn = document.getElementById('create-all-samples-btn');
+          if (!btn) return;
+          btn.addEventListener('click', function() {
+            var clientSelector = document.getElementById('client-selector');
+            var clientUID = clientSelector ? clientSelector.value : '';
+            if (!clientUID) {
+              alert('Please select a client first.');
+              return;
+            }
+            var createSampleButtons = document.querySelectorAll('.create-sample-form .create-sample-btn');
+            var missing = [];
+            for (var b = 0; b < createSampleButtons.length; b++) {
+              var form = createSampleButtons[b].form;
+              if (!form) continue;
+              var productId = form.getAttribute('data-product-id');
+              var profileSelect = document.getElementById('profile_' + productId);
+              var profileUID = profileSelect ? profileSelect.value : '';
+              var productTitle = profileSelect ? profileSelect.getAttribute('data-product-title') : '';
+              if (!profileUID) {
+                missing.push(productTitle || ('Row ' + (missing.length + 1)));
+              }
+            }
+            if (missing.length > 0) {
+              alert('Please select an analysis profile for: ' + missing.join(', '));
+              return;
+            }
+            if (createSampleButtons.length === 0) {
+              alert('No products to create samples for.');
+              return;
+            }
+            // Click each "Create Sample" button with a delay so each opens its own tab
+            createSampleButtons.forEach(function(button, i) {
+              setTimeout(function() {
+                button.click();
+              }, i * 500);
+            });
+          });
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+          autoSelectClient();
+          autoSelectProfiles();
+          updateClientSelectorInfo();
+          setupFormSubmission();
+          setupCreateAllSamples();
+          var clientSelector = document.getElementById('client-selector');
+          if (clientSelector) {
+            clientSelector.addEventListener('change', updateClientSelectorInfo);
+          }
+        });
+      })();
+    </script>
+
+  </metal:content>
+
+</metal:main>

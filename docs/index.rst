@@ -1,0 +1,5 @@
+===============
+senaite.shopify
+===============
+
+User documentation

@@ -1,0 +1,12 @@
+<configure
+  xmlns="http://namespaces.zope.org/zope"
+  xmlns:zcml="http://namespaces.zope.org/zcml"
+  i18n_domain="senaite.shopify">
+
+  <!-- Permission for Shopify views: only logged-in users (granted to Authenticated in rolemap) -->
+  <permission
+    id="senaite.shopify.AccessShopify"
+    title="senaite.shopify: Access Shopify"
+    />
+
+</configure>

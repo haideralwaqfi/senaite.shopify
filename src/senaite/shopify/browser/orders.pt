@@ -1,0 +1,106 @@
+<metal:main use-macro="context/main_template/macros/master">
+
+  <metal:content fill-slot="content-core">
+
+    <h1>Shopify Orders</h1>
+
+    <div class="mb-3">
+      <a tal:attributes="href string:${context/absolute_url}/@@shopify-settings"
+         class="btn btn-sm btn-secondary">
+        Settings
+      </a>
+    </div>
+
+    <tal:noorders condition="not: view/orders">
+      <div class="card mt-3">
+        <div class="card-body">
+          <p class="text-muted mb-0">No orders have been received from Shopify yet.</p>
+        </div>
+      </div>
+    </tal:noorders>
+
+    <tal:orders condition="view/orders">
+      <div class="card mt-3">
+        <div class="card-header py-2 d-flex justify-content-between align-items-center">
+          <span>Orders</span>
+          <span class="small text-muted">
+            <span tal:content="view/total">0</span> order(s)
+          </span>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered table-hover mb-0">
+              <thead class="thead-light">
+                <tr>
+                  <th>Order #</th>
+                  <th>Created</th>
+                  <th>Customer</th>
+                  <th>Email</th>
+                  <th>Total</th>
+                  <th>Financial status</th>
+                  <th>Fulfillment status</th>
+                  <th class="text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tal:row repeat="order view/orders">
+                  <tr tal:define="order_url string:${context/absolute_url}/@@create-sample-from-order?order_number=${order/order_number};
+                                  delete_url string:${context/absolute_url}/@@delete-shopify-order?order_number=${order/order_number};
+                                  cust order/customer;
+                                  customer_name python:(cust and (u'%s %s' % (cust.get('first_name') or u'', cust.get('last_name') or u'')).strip()) or '';
+                                  email python:order.get('email') or (cust.get('email') if cust else '') or '';
+                                  fin_status order/financial_status;
+                                  fin_class python: (fin_status or '').lower() == 'paid' and 'badge-success' or ((fin_status or '').lower() == 'pending' and 'badge-warning' or 'badge-secondary')">
+                    <td>
+                      <strong tal:content="order/order_number">1001</strong>
+                    </td>
+                    <td tal:content="order/created_at">2026-01-01</td>
+                    <td tal:content="customer_name">John Doe</td>
+                    <td tal:content="email">john@example.com</td>
+                    <td tal:content="order/total_price">0.00</td>
+                    <td>
+                      <span tal:attributes="class string:badge ${fin_class}" tal:content="order/financial_status">paid</span>
+                    </td>
+                    <td>
+                      <span class="badge badge-info" tal:content="order/fulfillment_status">fulfilled</span>
+                    </td>
+                    <td class="text-center">
+                      <a tal:attributes="href order_url"
+                         class="btn btn-sm btn-primary">Create Sample</a>
+                      <a tal:attributes="href delete_url"
+                         class="btn btn-sm btn-danger ml-1"
+                         onclick="return confirm('Delete this order from the list?');">Delete</a>
+                    </td>
+                  </tr>
+                </tal:row>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card-footer py-2" tal:condition="python:view.total_pages > 1">
+          <nav aria-label="Order list pagination" class="d-flex justify-content-between align-items-center">
+            <div>
+              <span tal:condition="python:view.page > 1">
+                <a tal:define="prev_page python:view.page - 1"
+                   tal:attributes="href string:${context/absolute_url}/@@shopify-orders?page=${prev_page}&amp;page_size=${view/page_size}"
+                   class="btn btn-sm btn-outline-secondary">« Previous</a>
+              </span>
+            </div>
+            <span class="small text-muted">
+              Page <strong tal:content="view/page">1</strong> of <strong tal:content="view/total_pages">1</strong>
+            </span>
+            <div>
+              <span tal:condition="python:view.page < view.total_pages">
+                <a tal:define="next_page python:view.page + 1"
+                   tal:attributes="href string:${context/absolute_url}/@@shopify-orders?page=${next_page}&amp;page_size=${view/page_size}"
+                   class="btn btn-sm btn-outline-secondary">Next »</a>
+              </span>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </tal:orders>
+
+  </metal:content>
+
+</metal:main>
